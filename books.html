@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minimalist Reading & Analytics Tracker</title>
+  <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f9f9f8;
+      --bg-card: #f4f4f2;
+      --bg-hover: #efefec;
+      --text-primary: #37352f;
+      --text-secondary: #787774;
+      --border-color: #e6e6e4;
+      --accent: #37352f;
+      --ring-track: #ebebea;
+      --green: #0f7b6c;
+      --green-bg: rgba(15, 123, 108, 0.12);
+      --blue: #0b6e99;
+      --blue-bg: rgba(11, 110, 153, 0.12);
+      --purple: #6940a5;
+      --purple-bg: rgba(105, 64, 165, 0.12);
+      --amber: #d9730d;
+      --amber-bg: rgba(217, 115, 13, 0.12);
+      --red: #e03e3e;
+      --red-bg: rgba(224, 62, 62, 0.12);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-primary: #191919;
+        --bg-secondary: #202020;
+        --bg-card: #252525;
+        --bg-hover: #2f2f2f;
+        --text-primary: #e6e6e4;
+        --text-secondary: #9b9a97;
+        --border-color: #2f2f2f;
+        --accent: #e6e6e4;
+        --ring-track: #2f2f2f;
+        --green: #4dab9a;
+        --green-bg: rgba(77, 171, 154, 0.16);
+        --blue: #529cca;
+        --blue-bg: rgba(82, 156, 202, 0.16);
+        --purple: #9a6dd7;
+        --purple-bg: rgba(154, 109, 215, 0.16);
+        --amber: #ffa344;
+        --amber-bg: rgba(255, 163, 68, 0.16);
+        --red: #ff7369;
+        --red-bg: rgba(255, 115, 105, 0.16);
+        --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #191919;
+      --bg-secondary: #202020;
+      --bg-card: #252525;
+      --bg-hover: #2f2f2f;
+      --text-primary: #e6e6e4;
+      --text-secondary: #9b9a97;
+      --border-color: #2f2f2f;
+      --accent: #e6e6e4;
+      --ring-track: #2f2f2f;
+      --green: #4dab9a;
+      --green-bg: rgba(77, 171, 154, 0.16);
+      --blue: #529cca;
+      --blue-bg: rgba(82, 156, 202, 0.16);
+      --purple: #9a6dd7;
+      --purple-bg: rgba(154, 109, 215, 0.16);
+      --amber: #ffa344;
+      --amber-bg: rgba(255, 163, 68, 0.16);
+      --red: #ff7369;
+      --red-bg: rgba(255, 115, 105, 0.16);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      padding: 16px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .controls-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: var(--bg-hover); }
+    .btn.primary {
+      background: var(--accent);
+      color: var(--bg-primary);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Analytics Grid */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.2fr 1.3fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Ring + KPI Stats */
+    .kpi-layout {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .ring-box {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      flex-shrink: 0;
+    }
+
+    .ring-box svg {
+      transform: rotate(-90deg);
+      width: 88px;
+      height: 88px;
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--ring-track);
+      stroke-width: 7.5;
+    }
+
+    .ring-fill {
+      fill: none;
+      stroke: var(--green);
+      stroke-width: 7.5;
+      stroke-linecap: round;
+      stroke-dasharray: 238.76;
+      stroke-dashoffset: 238.76;
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-pct {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .ring-sub {
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+    }
+
+    .kpi-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .metric-pill {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .metric-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .metric-lbl {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .metric-pill.wide {
+      grid-column: span 2;
+    }
+
+    /* Line Chart */
+    .line-chart-wrap {
+      width: 100%;
+      height: 125px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .line-svg {
+      width: 100%;
+      height: 100px;
+      overflow: visible;
+    }
+
+    .chart-months {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      padding-top: 4px;
+    }
+
+    /* Category Bar Chart */
+    .cat-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 132px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+    }
+
+    .bar-name { font-weight: 500; }
+    .bar-count { color: var(--text-secondary); font-size: 0.7rem; }
+
+    .bar-track {
+      height: 6px;
+      background: var(--ring-track);
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-total-fill {
+      height: 100%;
+      background: var(--border-color);
+      border-radius: 99px;
+      position: relative;
+    }
+
+    .bar-done-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* Add Book & Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .add-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1.5;
+      min-width: 280px;
+    }
+
+    input[type="text"], select {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    input[type="text"] { flex: 1; min-width: 180px; }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tab-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 6px 11px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--bg-primary);
+      border-color: var(--accent);
+    }
+
+    /* Books Grid */
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 500px) {
+      .books-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+    }
+
+    .book-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+
+    .book-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--text-secondary);
+    }
+
+    .book-card.completed {
+      border-color: var(--green);
+    }
+
+    .cover-wrap {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-card);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-color);
+    }
+
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-fallback {
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(135deg, var(--bg-card), var(--bg-hover));
+    }
+
+    .cover-fallback-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .cover-fallback-author {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .done-ribbon {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      background: var(--green);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 99px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .del-icon {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      background: rgba(25, 25, 25, 0.65);
+      color: #fff;
+      border: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 0.8rem;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .book-card:hover .del-icon { opacity: 1; }
+    @media (max-width: 768px) { .del-icon { opacity: 0.85; } }
+
+    .book-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .book-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-author {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-tag {
+      align-self: flex-start;
+      font-size: 0.64rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      margin-top: 2px;
+    }
+
+    .status-btn {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+    }
+
+    .status-btn:hover { background: var(--bg-hover); }
+
+    .book-card.completed .status-btn {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: var(--green);
+    }
+
+    .loading-badge {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="top-bar">
+    <div class="title-group">
+      <h1>Reading Library & Analytics</h1>
+      <p id="subtitleText">Track books, auto-fetch covers, and monitor monthly reading velocity</p>
+    </div>
+    <div class="controls-group">
+      <span class="loading-badge" id="syncBadge">Fetching covers...</span>
+      <button class="btn" id="refreshCoversBtn" title="Re-fetch missing book covers">↻ Covers</button>
+      <button class="btn" id="themeBtn" title="Toggle Light/Dark Mode">◐</button>
+    </div>
+  </div>
+
+  <!-- Analytics Row -->
+  <div class="analytics-grid">
+    <!-- 1. Circle Ring & KPIs -->
+    <div class="card">
+      <div class="card-title"><span>Completion Overview</span></div>
+      <div class="kpi-layout">
+        <div class="ring-box">
+          <svg viewBox="0 0 88 88">
+            <circle class="ring-track" cx="44" cy="44" r="38"></circle>
+            <circle class="ring-fill" id="ringFill" cx="44" cy="44" r="38"></circle>
+          </svg>
+          <div class="ring-label">
+            <span class="ring-pct" id="ringPct">0%</span>
+            <span class="ring-sub" id="ringRatio">0/0</span>
+          </div>
+        </div>
+        <div class="kpi-metrics">
+          <div class="metric-pill">
+            <div class="metric-val" id="monthReadVal">0</div>
+            <div class="metric-lbl">Read This Month</div>
+          </div>
+          <div class="metric-pill">
+            <div class="metric-val" id="yearReadVal">0</div>
+            <div class="metric-lbl">Read This Year</div>
+          </div>
+          <div class="metric-pill wide">
+            <div class="metric-val" id="topMonthCatVal" style="font-size:0.88rem;">—</div>
+            <div class="metric-lbl">Top Category Completed This Month</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Line Chart: Monthly Velocity -->
+    <div class="card">
+      <div class="card-title">
+        <span>Monthly Reads Trend</span>
+        <span id="chartYearLabel">2026</span>
+      </div>
+      <div class="line-chart-wrap">
+        <svg class="line-svg" id="lineSvg" viewBox="0 0 300 95" preserveAspectRatio="none"></svg>
+        <div class="chart-months" id="chartMonths"></div>
+      </div>
+    </div>
+
+    <!-- 3. Bar Chart: Category Breakdown -->
+    <div class="card">
+      <div class="card-title">
+        <span>Category Breakdown</span>
+        <span style="font-size:0.68rem;">Completed / Total</span>
+      </div>
+      <div class="cat-bars" id="catBars"></div>
+    </div>
+  </div>
+
+  <!-- Add Book & Filters -->
+  <div class="card">
+    <div class="toolbar">
+      <form class="add-form" id="addBookForm">
+        <input type="text" id="bookTitleInput" placeholder="Enter book title (e.g., Dune, Deep Work)..." required />
+        <select id="bookCatSelect">
+          <option value="Auto">Auto-Detect Category</option>
+          <option value="Personal Finance">Personal Finance</option>
+          <option value="Trading & Investing">Trading & Investing</option>
+          <option value="Business">Business</option>
+          <option value="Psychology & Behavior">Psychology & Behavior</option>
+          <option value="Productivity">Productivity</option>
+          <option value="Communication">Communication</option>
+          <option value="Philosophy & Mindset">Philosophy & Mindset</option>
+          <option value="Fiction">Fiction</option>
+          <option value="Non-Fiction">Non-Fiction</option>
+          <option value="Computer Skills">Computer Skills</option>
+          <option value="Language">Language</option>
+        </select>
+        <button type="submit" class="btn primary">+ Add Book</button>
+      </form>
+
+      <div class="filter-bar">
+        <button class="tab-btn active" data-status="all">All</button>
+        <button class="tab-btn" data-status="unread">To Read</button>
+        <button class="tab-btn" data-status="completed">Completed</button>
+        <select id="filterCatSelect">
+          <option value="ALL">All Categories</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Book Shelf Grid -->
+  <div class="books-grid" id="booksGrid"></div>
+</div>
+
+<script>
+  const STORAGE_KEY = "notion_book_tracker_db_v1";
+
+  const INITIAL_BOOKS = [
+    // Personal Finance & Investing
+    { title: "The Richest Man in Babylon", author: "George S. Clason", category: "Personal Finance" },
+    { title: "Your Money or Your Life", author: "Vicki Robin", category: "Personal Finance" },
+    { title: "The Intelligent Investor", author: "Benjamin Graham", category: "Trading & Investing" },
+    { title: "A Random Walk Down Wall Street", author: "Burton G. Malkiel", category: "Trading & Investing" },
+    { title: "The Simple Path to Wealth", author: "JL Collins", category: "Personal Finance" },
+    { title: "The Little Book of Common Sense Investing", author: "John C. Bogle", category: "Trading & Investing" },
+    { title: "Rich Dad Poor Dad", author: "Robert T. Kiyosaki", category: "Personal Finance" },
+    { title: "Why \"A\" Students Work for \"C\" Students", author: "Robert T. Kiyosaki", category: "Personal Finance" },
+    { title: "Quit Like a Millionaire", author: "Kristy Shen", category: "Personal Finance" },
+    { title: "The Almanack of Naval Ravikant", author: "Eric Jorgenson", category: "Philosophy & Mindset" },
+    { title: "How to Get Rich", author: "Felix Dennis", category: "Business" },
+    { title: "The Compound Effect", author: "Darren Hardy", category: "Productivity" },
+    { title: "I Will Teach You to Be Rich", author: "Ramit Sethi", category: "Personal Finance" },
+    { title: "The Psychology of Money", author: "Morgan Housel", category: "Personal Finance" },
+
+    // Trading
+    { title: "Trading in the Zone", author: "Mark Douglas", category: "Trading & Investing" },
+    { title: "The Mental Game of Trading", author: "Jared Tendler", category: "Trading & Investing" },
+
+    // Mindset & Philosophy
+    { title: "As a Man Thinketh", author: "James Allen", category: "Philosophy & Mindset" },
+    { title: "You Squared", author: "Price Pritchett", category: "Philosophy & Mindset" },
+    { title: "The Obstacle Is the Way", author: "Ryan Holiday", category: "Philosophy & Mindset" },
+
+    // Psychology & Human Behavior
+    { title: "Surrounded by Idiots", author: "Thomas Erikson", category: "Psychology & Behavior" },
+    { title: "The Laws of Human Nature", author: "Robert Greene", category: "Psychology & Behavior" },
+    { title: "Games People Play", author: "Eric Berne", category: "Psychology & Behavior" },
+    { title: "The Intelligence Trap", author: "David Robson", category: "Psychology & Behavior" },
+    { title: "Thinking, Fast and Slow", author: "Daniel Kahneman", category: "Psychology & Behavior" },
+    { title: "Behave", author: "Robert M. Sapolsky", category: "Psychology & Behavior" },
+    { title: "The 48 Laws of Power", author: "Robert Greene", category: "Psychology & Behavior" },
+    { title: "The Art of Thinking Clearly", author: "Rolf Dobelli", category: "Psychology & Behavior" },
+    { title: "What Every Body Is Saying", author: "Joe Navarro", category: "Psychology & Behavior" },
+    { title: "The Power of Habit", author: "Charles Duhigg", category: "Psychology & Behavior" },
+    { title: "Drive", author: "Daniel H. Pink", category: "Psychology & Behavior" },
+
+    // Business
+    { title: "Good to Great", author: "Jim Collins", category: "Business" },
+    { title: "Shoe Dog", author: "Phil Knight", category: "Business" },
+    { title: "The $100 Startup", author: "Chris Guillebeau", category: "Business" },
+    { title: "Zero to One", author: "Peter Thiel", category: "Business" },
+    { title: "The Personal MBA", author: "Josh Kaufman", category: "Business" },
+    { title: "Your Next Five Moves", author: "Patrick Bet-David", category: "Business" },
+    { title: "Side Hustle", author: "Chris Guillebeau", category: "Business" },
+    { title: "What They Still Don't Teach You at Harvard Business School", author: "Mark H. McCormack", category: "Business" },
+    { title: "Rework", author: "Jason Fried & DHH", category: "Business" },
+    { title: "The E-Myth Revisited", author: "Michael E. Gerber", category: "Business" },
+    { title: "Good Profit", author: "Charles G. Koch", category: "Business" },
+    { title: "The Four", author: "Scott Galloway", category: "Business" },
+
+    // Communication
+    { title: "Never Split the Difference", author: "Chris Voss", category: "Communication" },
+    { title: "How to Win Friends and Influence People", author: "Dale Carnegie", category: "Communication" },
+    { title: "How to Talk to Anyone", author: "Leil Lowndes", category: "Communication" },
+    { title: "The First Minute", author: "Chris Fenning", category: "Communication" },
+    { title: "The Fine Art of Small Talk", author: "Debra Fine", category: "Communication" },
+    { title: "Talk Like TED", author: "Carmine Gallo", category: "Communication" },
+
+    // Productivity
+    { title: "Atomic Habits", author: "James Clear", category: "Productivity" },
+    { title: "Hyperfocus", author: "Chris Bailey", category: "Productivity" },
+    { title: "Do It Today", author: "Darius Foroux", category: "Productivity" },
+    { title: "Mind Management, Not Time Management", author: "David Kadavy", category: "Productivity" },
+    { title: "The ONE Thing", author: "Gary Keller", category: "Productivity" },
+    { title: "Deep Work", author: "Cal Newport", category: "Productivity" },
+    { title: "Eat That Frog!", author: "Brian Tracy", category: "Productivity" },
+    { title: "The 80/20 Principle", author: "Richard Koch", category: "Productivity" },
+    { title: "How to Finish Everything You Start", author: "Jan Yager", category: "Productivity" },
+    { title: "Finish What You Start", author: "Peter Hollins", category: "Productivity" },
+    { title: "The Miracle Morning", author: "Hal Elrod", category: "Productivity" }
+  ];
+
+  let books = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if (!books || !Array.isArray(books) || books.length === 0) {
+    books = INITIAL_BOOKS.map((b, idx) => ({
+      id: "bk_" + (idx + 1),
+      title: b.title,
+      author: b.author,
+      category: b.category,
+      cover: null,
+      coverChecked: false,
+      completed: false,
+      completedDate: null
+    }));
+    saveBooks();
+  }
+
+  let statusFilter = "all";
+  let categoryFilter = "ALL";
+
+  function saveBooks() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+  }
+
+  // Smart Auto-Categorizer from keywords & Google Books subjects
+  function classifyCategory(title, subjects = []) {
+    const text = (title + " " + subjects.join(" ")).toLowerCase();
+    if (/trading|stock|wall street|investing|investor|market|forex|options/.test(text)) return "Trading & Investing";
+    if (/money|rich|wealth|millionaire|finance|retire|debt|budget/.test(text)) return "Personal Finance";
+    if (/startup|business|mba|entrepreneur|company|profit|leadership|management|marketing|sales/.test(text)) return "Business";
+    if (/habit|focus|productivity|time|work|procrastinat|morning|80\/20|finish/.test(text)) return "Productivity";
+    if (/talk|negotiati|influence|communication|persuasion|conversation|speak|ted/.test(text)) return "Communication";
+    if (/psycholog|behave|behavior|thinking|mind|brain|human nature|idiots|cognitive/.test(text)) return "Psychology & Behavior";
+    if (/code|programming|python|javascript|computer|software|algorithm|data|ai|machine learning/.test(text)) return "Computer Skills";
+    if (/language|grammar|vocabulary|spanish|french|japanese|german|english/.test(text)) return "Language";
+    if (/novel|fiction|fantasy|sci-fi|mystery|thriller|romance|stories/.test(text)) return "Fiction";
+    if (/stoic|philosophy|obstacle|thinketh|meaning|wisdom|meditations/.test(text)) return "Philosophy & Mindset";
+    return "Non-Fiction";
+  }
+
+  // Fetch accurate cover & metadata from Google Books with Open Library fallback
+  async function fetchBookMetadata(book) {
+    try {
+      const q = encodeURIComponent(`${book.title} ${book.author || ""}`.trim());
+      const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=1`);
+      const data = await res.json();
+      if (data.items && data.items.length > 0) {
+        const info = data.items[0].volumeInfo;
+        let thumb = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || null;
+        if (thumb) {
+          thumb = thumb.replace("http://", "https://").replace("&edge=curl", "");
+        }
+        return {
+          cover: thumb,
+          author: book.author || (info.authors ? info.authors[0] : "Unknown Author"),
+          subjects: info.categories || []
+        };
+      }
+    } catch (e) {}
+
+    // Fallback to Open Library Search API
+    try {
+      const q = encodeURIComponent(book.title);
+      const res = await fetch(`https://openlibrary.org/search.json?title=${q}&limit=1`);
+      const data = await res.json();
+      if (data.docs && data.docs.length > 0) {
+        const doc = data.docs[0];
+        const cover = doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : null;
+        return {
+          cover,
+          author: book.author || (doc.author_name ? doc.author_name[0] : "Unknown Author"),
+          subjects: doc.subject ? doc.subject.slice(0, 5) : []
+        };
+      }
+    } catch (e) {}
+
+    return { cover: null, author: book.author || "", subjects: [] };
+  }
+
+  // Background queue to fetch missing covers gently without rate-limiting
+  async function hydrateCovers(force = false) {
+    const badge = document.getElementById("syncBadge");
+    const pending = books.filter(b => force ? !b.cover : !b.coverChecked);
+    if (pending.length === 0) return;
+
+    badge.style.display = "inline";
+    for (let i = 0; i < pending.length; i++) {
+      const b = pending[i];
+      const meta = await fetchBookMetadata(b);
+      if (meta.cover) b.cover = meta.cover;
+      if (!b.author && meta.author) b.author = meta.author;
+      b.coverChecked = true;
+      saveBooks();
+      if (i % 4 === 0 || i === pending.length - 1) renderGrid();
+      await new Promise(r => setTimeout(r, 180));
+    }
+    badge.style.display = "none";
+  }
+
+  // Add New Book
+  document.getElementById("addBookForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const titleInput = document.getElementById("bookTitleInput");
+    const catSelect = document.getElementById("bookCatSelect");
+    const rawTitle = titleInput.value.trim();
+    if (!rawTitle) return;
+
+    const chosenCat = catSelect.value;
+    titleInput.value = "";
+
+    const newBook = {
+      id: "bk_" + Date.now(),
+      title: rawTitle,
+      author: "",
+      category: chosenCat === "Auto" ? classifyCategory(rawTitle) : chosenCat,
+      cover: null,
+      coverChecked: false,
+      completed: false,
+      completedDate: null
+    };
+
+    books.unshift(newBook);
+    saveBooks();
+    renderAll();
+
+    const meta = await fetchBookMetadata(newBook);
+    newBook.cover = meta.cover;
+    newBook.author = meta.author;
+    newBook.coverChecked = true;
+    if (chosenCat === "Auto") {
+      newBook.category = classifyCategory(rawTitle, meta.subjects);
+    }
+    saveBooks();
+    renderAll();
+  });
+
+  function toggleComplete(id) {
+    const book = books.find(b => b.id === id);
+    if (!book) return;
+    book.completed = !book.completed;
+    book.completedDate = book.completed ? new Date().toISOString() : null;
+    saveBooks();
+    renderAll();
+  }
+
+  function deleteBook(id) {
+    books = books.filter(b => b.id !== id);
+    saveBooks();
+    renderAll();
+  }
+
+  // Analytics Rendering
+  function renderAnalytics() {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+
+    const total = books.length;
+    const completedBooks = books.filter(b => b.completed);
+    const doneCount = completedBooks.length;
+    const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+    // Circle Ring
+    const circumference = 238.76;
+    document.getElementById("ringFill").style.strokeDashoffset =
+      circumference - (pct / 100) * circumference;
+    document.getElementById("ringPct").textContent = `${pct}%`;
+    document.getElementById("ringRatio").textContent = `${doneCount}/${total}`;
+
+    // Monthly & Yearly Counts
+    let monthCount = 0;
+    let yearCount = 0;
+    const monthCatTally = {};
+    const monthlyCounts = new Array(12).fill(0);
+
+    completedBooks.forEach(b => {
+      if (!b.completedDate) return;
+      const d = new Date(b.completedDate);
+      if (d.getFullYear() === curYear) {
+        yearCount++;
+        monthlyCounts[d.getMonth()]++;
+        if (d.getMonth() === curMonth) {
+          monthCount++;
+          monthCatTally[b.category] = (monthCatTally[b.category] || 0) + 1;
+        }
+      }
+    });
+
+    document.getElementById("monthReadVal").textContent = monthCount;
+    document.getElementById("yearReadVal").textContent = yearCount;
+    document.getElementById("chartYearLabel").textContent = curYear;
+
+    const topCats = Object.entries(monthCatTally).sort((a, b) => b[1] - a[1]);
+    document.getElementById("topMonthCatVal").textContent =
+      topCats.length > 0 ? `${topCats[0][0]} (${topCats[0][1]})` : "No reads logged this month";
+
+    // Render Line Graph (Monthly Velocity)
+    renderLineChart(monthlyCounts);
+
+    // Render Category Bar Chart
+    const catStats = {};
+    books.forEach(b => {
+      if (!catStats[b.category]) catStats[b.category] = { total: 0, done: 0 };
+      catStats[b.category].total++;
+      if (b.completed) catStats[b.category].done++;
+    });
+
+    const sortedCats = Object.entries(catStats).sort((a, b) => b[1].total - a[1].total);
+    const maxCatTotal = sortedCats.length > 0 ? sortedCats[0][1].total : 1;
+
+    const catBars = document.getElementById("catBars");
+    catBars.innerHTML = sortedCats.map(([cat, st]) => {
+      const totalWidth = Math.round((st.total / maxCatTotal) * 100);
+      const doneWidth = st.total === 0 ? 0 : Math.round((st.done / st.total) * 100);
+      return `
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span class="bar-name">${cat}</span>
+            <span class="bar-count">${st.done} / ${st.total}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-total-fill" style="width:${totalWidth}%">
+              <div class="bar-done-fill" style="width:${doneWidth}%"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // Populate Category Dropdown Filter
+    const filterSel = document.getElementById("filterCatSelect");
+    const prevVal = filterSel.value;
+    filterSel.innerHTML = `<option value="ALL">All Categories (${total})</option>` +
+      sortedCats.map(([cat, st]) => `<option value="${cat}">${cat} (${st.total})</option>`).join("");
+    if ([...filterSel.options].some(o => o.value === prevVal)) filterSel.value = prevVal;
+  }
+
+  function renderLineChart(monthlyCounts) {
+    const svg = document.getElementById("lineSvg");
+    const monthsRow = document.getElementById("chartMonths");
+    const labels = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+    monthsRow.innerHTML = labels.map(l => `<span>${l}</span>`).join("");
+
+    const maxVal = Math.max(...monthlyCounts, 4);
+    const w = 300;
+    const h = 85;
+    const padX = 8;
+    const padY = 10;
+
+    const pts = monthlyCounts.map((val, idx) => {
+      const x = padX + (idx / 11) * (w - padX * 2);
+      const y = h - padY - (val / maxVal) * (h - padY * 2);
+      return { x, y, val };
+    });
+
+    const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+    const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${h} L ${pts[0].x.toFixed(1)} ${h} Z`;
+
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--green)" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="var(--green)" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+      <path d="${areaPath}" fill="url(#areaGrad)" />
+      <path d="${linePath}" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      ${pts.map(p => `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.val > 0 ? 3.2 : 2}" fill="var(--bg-primary)" stroke="var(--green)" stroke-width="2">
+          <title>${p.val} books</title>
+        </circle>
+      `).join("")}
+    `;
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById("booksGrid");
+    const filtered = books.filter(b => {
+      if (statusFilter === "completed" && !b.completed) return false;
+      if (statusFilter === "unread" && b.completed) return false;
+      if (categoryFilter !== "ALL" && b.category !== categoryFilter) return false;
+      return true;
+    });
+
+    grid.innerHTML = "";
+    filtered.forEach(book => {
+      const card = document.createElement("div");
+      card.className = `book-card ${book.completed ? "completed" : ""}`;
+
+      const coverHtml = book.cover
+        ? `<img src="${book.cover}" alt="${book.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+           <div class="cover-fallback" style="display:none;">
+             <div class="cover-fallback-title">${book.title}</div>
+             <div class="cover-fallback-author">${book.author || ""}</div>
+           </div>`
+        : `<div class="cover-fallback">
+             <div class="cover-fallback-title">${book.title}</div>
+             <div class="cover-fallback-author">${book.author || ""}</div>
+           </div>`;
+
+      card.innerHTML = `
+        <div>
+          <div class="cover-wrap">
+            ${coverHtml}
+            ${book.completed ? `<span class="done-ribbon">✓ Read</span>` : ""}
+            <button class="del-icon" title="Remove book">×</button>
+          </div>
+          <div class="book-info" style="margin-top:8px;">
+            <div class="book-title" title="${book.title}">${book.title}</div>
+            <div class="book-author">${book.author || "—"}</div>
+            <span class="cat-tag">${book.category}</span>
+          </div>
+        </div>
+        <button class="status-btn">${book.completed ? "✓ Completed" : "Mark as Read"}</button>
+      `;
+
+      card.querySelector(".status-btn").addEventListener("click", () => toggleComplete(book.id));
+      card.querySelector(".del-icon").addEventListener("click", () => deleteBook(book.id));
+      grid.appendChild(card);
+    });
+  }
+
+  // Filter Events
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      statusFilter = btn.dataset.status;
+      renderGrid();
+    });
+  });
+
+  document.getElementById("filterCatSelect").addEventListener("change", (e) => {
+    categoryFilter = e.target.value;
+    renderGrid();
+  });
+
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  document.getElementById("refreshCoversBtn").addEventListener("click", () => hydrateCovers(true));
+
+  function renderAll() {
+    renderAnalytics();
+    renderGrid();
+  }
+
+  renderAll();
+  hydrateCovers(false);
+</script>
+</body>
+</html>
