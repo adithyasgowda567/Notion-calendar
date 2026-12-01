@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Notion Minimal Aesthetic Calendar</title>
+  <!-- jsPDF for crisp vector PDF generation across Laptop, iPad & iPhone -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --bg-primary: #ffffff;
@@ -109,6 +111,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-bottom: 16px;
     }
 
@@ -122,6 +126,7 @@
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .icon-btn {
@@ -130,14 +135,28 @@
       color: var(--text-primary);
       border-radius: 8px;
       padding: 6px 10px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .icon-btn:hover {
       background: var(--bg-hover);
+    }
+
+    .icon-btn.export-btn {
+      background: var(--accent);
+      color: var(--bg-primary);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .icon-btn.export-btn:hover {
+      opacity: 0.88;
     }
 
     /* Checkered Calendar Grid */
@@ -500,6 +519,7 @@
     <div class="cal-header">
       <div class="month-title" id="monthTitle">Month Year</div>
       <div class="nav-group">
+        <button class="icon-btn export-btn" id="exportPdfBtn" title="Download Monthly PDF Report">↓ PDF</button>
         <button class="icon-btn" id="themeToggle" title="Toggle Dark/Light">◐</button>
         <button class="icon-btn" id="todayBtn">Today</button>
         <button class="icon-btn" id="prevMonth">‹</button>
@@ -665,7 +685,7 @@
     });
 
     const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
-    const circumference = 226.2; // 2 * PI * 36
+    const circumference = 226.2;
     const offset = circumference - (pct / 100) * circumference;
 
     ringProgress.style.strokeDashoffset = offset;
@@ -696,7 +716,6 @@
       const cell = document.createElement("div");
       cell.classList.add("day-cell");
 
-      // Checkered alternating box logic
       const row = Math.floor(i / 7);
       const col = i % 7;
       if ((row + col) % 2 === 1) cell.classList.add("checker");
@@ -714,7 +733,6 @@
         numEl.textContent = dayNumber;
         cell.appendChild(numEl);
 
-        // Priority dots
         const dayTasks = tasksData[dateKey] || [];
         if (dayTasks.length > 0) {
           const dotsRow = document.createElement("div");
@@ -783,6 +801,379 @@
       taskList.appendChild(li);
     });
   }
+
+  // ==========================================================
+  // CRISP VECTOR PDF GENERATOR (A4 Clean Layout + Graphics)
+  // ==========================================================
+  document.getElementById("exportPdfBtn").addEventListener("click", () => {
+    if (!window.jspdf) {
+      alert("PDF engine is still loading. Please try again in a second.");
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+    const pageW = 210;
+    const pageH = 297;
+    const margin = 15;
+    const contentW = pageW - margin * 2;
+
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    const monthName = new Date(year, month).toLocaleString("default", { month: "long" });
+    const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+
+    // Gather Monthly Stats
+    let totalTasks = 0;
+    let completedTasks = 0;
+    let highCount = 0, medCount = 0, lowCount = 0;
+    const monthEntries = [];
+
+    Object.keys(tasksData)
+      .filter(k => k.startsWith(monthPrefix))
+      .sort()
+      .forEach(dateKey => {
+        const list = tasksData[dateKey] || [];
+        if (list.length > 0) {
+          monthEntries.push({ dateKey, tasks: list });
+          list.forEach(t => {
+            totalTasks++;
+            if (t.completed) completedTasks++;
+            if (t.priority === "high") highCount++;
+            else if (t.priority === "medium") medCount++;
+            else lowCount++;
+          });
+        }
+      });
+
+    const pct = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+
+    // 1. HEADER BAR
+    doc.setFillColor(55, 53, 47);
+    doc.rect(0, 0, pageW, 24, "F");
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.text(`${monthName} ${year} — Routine & Schedule Report`, margin, 14.5);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(215, 215, 212);
+    const exportedOn = new Date().toLocaleDateString("default", {
+      month: "short", day: "numeric", year: "numeric"
+    });
+    doc.text(`Exported ${exportedOn}`, pageW - margin, 14.5, { align: "right" });
+
+    // 2. ANALYTICS & VECTOR COMPLETION RING CARD
+    let y = 32;
+    doc.setDrawColor(230, 230, 228);
+    doc.setFillColor(249, 249, 248);
+    doc.roundedRect(margin, y, contentW, 38, 3, 3, "FD");
+
+    // Draw Vector Donut Ring on Left
+    const cx = margin + 22;
+    const cy = y + 19;
+    const radius = 12.5;
+
+    // Background track circle
+    doc.setDrawColor(232, 232, 230);
+    doc.setLineWidth(3.2);
+    doc.circle(cx, cy, radius, "S");
+
+    // Foreground progress arc (segmented smooth polyline)
+    if (pct > 0) {
+      doc.setDrawColor(15, 123, 108); // Crisp emerald green
+      doc.setLineWidth(3.2);
+      const steps = Math.max(2, Math.round((pct / 100) * 72));
+      const startAngle = -Math.PI / 2;
+      const endAngle = startAngle + (pct / 100) * Math.PI * 2;
+      for (let s = 0; s < steps; s++) {
+        const a1 = startAngle + (s / steps) * (endAngle - startAngle);
+        const a2 = startAngle + ((s + 1) / steps) * (endAngle - startAngle);
+        doc.line(
+          cx + radius * Math.cos(a1),
+          cy + radius * Math.sin(a1),
+          cx + radius * Math.cos(a2),
+          cy + radius * Math.sin(a2)
+        );
+      }
+    }
+
+    // Percentage inside ring
+    doc.setTextColor(55, 53, 47);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(`${pct}%`, cx, cy + 1.3, { align: "center" });
+
+    // KPI Summary Columns inside Analytics Card
+    const kpiStartX = margin + 45;
+    const colGap = 34;
+
+    const kpis = [
+      { label: "TOTAL TASKS", value: String(totalTasks), sub: `${highCount}H · ${medCount}M · ${lowCount}L` },
+      { label: "COMPLETED", value: String(completedTasks), sub: "Finished items" },
+      { label: "REMAINING", value: String(totalTasks - completedTasks), sub: "Pending items" },
+      { label: "ACTIVE DAYS", value: String(monthEntries.length), sub: "Days scheduled" }
+    ];
+
+    kpis.forEach((k, idx) => {
+      const kx = kpiStartX + idx * colGap;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(120, 119, 116);
+      doc.text(k.label, kx, y + 11);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(55, 53, 47);
+      doc.text(k.value, kx, y + 21);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(120, 119, 116);
+      doc.text(k.sub, kx, y + 28);
+    });
+
+    // 3. CHECKERED MONTHLY CALENDAR GRID
+    y += 45;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(55, 53, 47);
+    doc.text("Monthly Checkered Overview", margin, y);
+
+    // Legend on right side of Calendar header
+    const legendItems = [
+      { label: "High", color: [224, 62, 62] },
+      { label: "Medium", color: [217, 115, 13] },
+      { label: "Low", color: [11, 110, 153] }
+    ];
+    let lx = pageW - margin - 46;
+    legendItems.forEach(item => {
+      doc.setFillColor(...item.color);
+      doc.circle(lx, y - 1.2, 1.3, "F");
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 100, 96);
+      doc.text(item.label, lx + 2.8, y);
+      lx += 16.5;
+    });
+
+    y += 4;
+    const cellW = contentW / 7;
+    const headerH = 7;
+    const dayNames = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+    // Weekday Header Row
+    doc.setFillColor(242, 242, 240);
+    doc.setDrawColor(222, 222, 220);
+    doc.setLineWidth(0.25);
+    doc.rect(margin, y, contentW, headerH, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(105, 104, 100);
+    dayNames.forEach((dName, idx) => {
+      doc.text(dName, margin + idx * cellW + cellW / 2, y + 4.8, { align: "center" });
+    });
+
+    y += headerH;
+    const firstDayIndex = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const numRows = Math.ceil((firstDayIndex + daysInMonth) / 7);
+    const cellH = 21;
+
+    for (let r = 0; r < numRows; r++) {
+      for (let c = 0; c < 7; c++) {
+        const idx = r * 7 + c;
+        const cxCell = margin + c * cellW;
+        const cyCell = y + r * cellH;
+        const dayNum = idx - firstDayIndex + 1;
+        const isChecker = (r + c) % 2 === 1;
+
+        // Cell background (checkered pattern)
+        if (isChecker) {
+          doc.setFillColor(245, 245, 243);
+        } else {
+          doc.setFillColor(255, 255, 255);
+        }
+        doc.setDrawColor(225, 225, 223);
+        doc.rect(cxCell, cyCell, cellW, cellH, "FD");
+
+        if (dayNum >= 1 && dayNum <= daysInMonth) {
+          const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+          const dayTasks = tasksData[dateKey] || [];
+
+          // Day number
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8);
+          doc.setTextColor(55, 53, 47);
+          doc.text(String(dayNum), cxCell + 2.5, cyCell + 5);
+
+          // Render up to 3 compact task lines inside each calendar box
+          const prioOrder = { high: 1, medium: 2, low: 3 };
+          const sortedCellTasks = [...dayTasks].sort((a, b) => prioOrder[a.priority] - prioOrder[b.priority]);
+
+          sortedCellTasks.slice(0, 3).forEach((t, tIdx) => {
+            const ty = cyCell + 9.2 + tIdx * 3.6;
+            const dotColor = t.priority === "high" ? [224, 62, 62]
+              : t.priority === "medium" ? [217, 115, 13]
+              : [11, 110, 153];
+
+            doc.setFillColor(...dotColor);
+            doc.circle(cxCell + 3, ty - 0.9, 0.9, "F");
+
+            doc.setFont("helvetica", t.completed ? "normal" : "bold");
+            doc.setFontSize(6.2);
+            doc.setTextColor(t.completed ? 150 : 60, t.completed ? 150 : 58, t.completed ? 148 : 54);
+
+            let shortTxt = t.text;
+            if (shortTxt.length > 15) shortTxt = shortTxt.slice(0, 14) + "…";
+            doc.text(shortTxt, cxCell + 5, ty);
+          });
+
+          if (sortedCellTasks.length > 3) {
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(5.8);
+            doc.setTextColor(120, 119, 116);
+            doc.text(`+${sortedCellTasks.length - 3} more`, cxCell + 2.5, cyCell + 19.8);
+          }
+        }
+      }
+    }
+
+    // 4. DETAILED SCHEDULE & TASK BREAKDOWN TABLE
+    y += numRows * cellH + 10;
+
+    function ensureSpace(neededH) {
+      if (y + neededH > pageH - margin) {
+        doc.addPage();
+        y = margin + 4;
+      }
+    }
+
+    ensureSpace(16);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(55, 53, 47);
+    doc.text(`Detailed Schedule Breakdown (${monthName} ${year})`, margin, y);
+    y += 5;
+
+    if (monthEntries.length === 0) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(120, 119, 116);
+      doc.text("No tasks or routines recorded for this month.", margin, y + 5);
+    } else {
+      const prioOrder = { high: 1, medium: 2, low: 3 };
+
+      monthEntries.forEach(entry => {
+        const [ey, em, ed] = entry.dateKey.split("-").map(Number);
+        const dateObj = new Date(ey, em - 1, ed);
+        const formattedDay = dateObj.toLocaleDateString("default", {
+          weekday: "long", month: "short", day: "numeric"
+        });
+
+        const sortedTasks = [...entry.tasks].sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return prioOrder[a.priority] - prioOrder[b.priority];
+        });
+
+        // Ensure header + at least 1 row fits on current page
+        ensureSpace(16);
+
+        // Date Sub-header Strip
+        doc.setFillColor(242, 242, 240);
+        doc.setDrawColor(225, 225, 223);
+        doc.rect(margin, y, contentW, 6.8, "FD");
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(55, 53, 47);
+        doc.text(formattedDay, margin + 3, y + 4.7);
+
+        const dayDone = sortedTasks.filter(t => t.completed).length;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(110, 109, 105);
+        doc.text(`${dayDone}/${sortedTasks.length} completed`, pageW - margin - 3, y + 4.7, { align: "right" });
+
+        y += 6.8;
+
+        // Task Rows
+        sortedTasks.forEach(task => {
+          const wrappedLines = doc.splitTextToSize(task.text, contentW - 44);
+          const rowH = Math.max(7, wrappedLines.length * 4.2 + 3);
+          ensureSpace(rowH);
+
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(235, 235, 233);
+          doc.rect(margin, y, contentW, rowH, "FD");
+
+          // Status Checkbox Graphic
+          const boxX = margin + 3.5;
+          const boxY = y + 2;
+          if (task.completed) {
+            doc.setFillColor(15, 123, 108);
+            doc.roundedRect(boxX, boxY, 3.2, 3.2, 0.6, 0.6, "F");
+            doc.setDrawColor(255, 255, 255);
+            doc.setLineWidth(0.45);
+            doc.line(boxX + 0.7, boxY + 1.6, boxX + 1.4, boxY + 2.4);
+            doc.line(boxX + 1.4, boxY + 2.4, boxX + 2.6, boxY + 0.9);
+          } else {
+            doc.setDrawColor(160, 160, 156);
+            doc.setLineWidth(0.35);
+            doc.roundedRect(boxX, boxY, 3.2, 3.2, 0.6, 0.6, "S");
+          }
+
+          // Task Title Text
+          doc.setFont("helvetica", task.completed ? "normal" : "bold");
+          doc.setFontSize(8.2);
+          doc.setTextColor(task.completed ? 145 : 55, task.completed ? 145 : 53, task.completed ? 142 : 47);
+          doc.text(wrappedLines, margin + 9.5, y + 4.6);
+
+          // Priority Badge Pill on Right
+          const badgeW = 16;
+          const badgeH = 4.2;
+          const badgeX = pageW - margin - badgeW - 3;
+          const badgeY = y + 1.4;
+
+          let bgCol = [235, 244, 248], txtCol = [11, 110, 153];
+          if (task.priority === "high") {
+            bgCol = [252, 236, 236];
+            txtCol = [224, 62, 62];
+          } else if (task.priority === "medium") {
+            bgCol = [251, 242, 232];
+            txtCol = [217, 115, 13];
+          }
+
+          doc.setFillColor(...bgCol);
+          doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 1.5, 1.5, "F");
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(6.2);
+          doc.setTextColor(...txtCol);
+          doc.text(task.priority.toUpperCase(), badgeX + badgeW / 2, badgeY + 3, { align: "center" });
+
+          y += rowH;
+        });
+
+        y += 3;
+      });
+    }
+
+    // Footer Page Numbers
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let p = 1; p <= pageCount; p++) {
+      doc.setPage(p);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(150, 150, 148);
+      doc.text(`Page ${p} of ${pageCount}`, pageW / 2, pageH - 7, { align: "center" });
+    }
+
+    doc.save(`${monthName}-${year}-Schedule.pdf`);
+  });
 
   function render() {
     renderCalendar();
