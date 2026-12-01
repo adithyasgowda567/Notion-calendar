@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Notion Minimal Aesthetic Calendar</title>
+  <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f9f9f8;
+      --bg-checker: #f4f4f2;
+      --bg-hover: #efefec;
+      --text-primary: #37352f;
+      --text-secondary: #787774;
+      --border-color: #e6e6e4;
+      --accent: #37352f;
+      --ring-track: #ebebea;
+      --high: #e03e3e;
+      --high-bg: rgba(224, 62, 62, 0.12);
+      --med: #d9730d;
+      --med-bg: rgba(217, 115, 13, 0.12);
+      --low: #0b6e99;
+      --low-bg: rgba(11, 110, 153, 0.12);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-primary: #191919;
+        --bg-secondary: #202020;
+        --bg-checker: #242424;
+        --bg-hover: #2c2c2c;
+        --text-primary: #e6e6e4;
+        --text-secondary: #9b9a97;
+        --border-color: #2f2f2f;
+        --accent: #e6e6e4;
+        --ring-track: #2f2f2f;
+        --high: #ff6b6b;
+        --high-bg: rgba(255, 107, 107, 0.15);
+        --med: #ffa94d;
+        --med-bg: rgba(255, 169, 77, 0.15);
+        --low: #4dabf7;
+        --low-bg: rgba(77, 171, 247, 0.15);
+        --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #191919;
+      --bg-secondary: #202020;
+      --bg-checker: #242424;
+      --bg-hover: #2c2c2c;
+      --text-primary: #e6e6e4;
+      --text-secondary: #9b9a97;
+      --border-color: #2f2f2f;
+      --accent: #e6e6e4;
+      --ring-track: #2f2f2f;
+      --high: #ff6b6b;
+      --high-bg: rgba(255, 107, 107, 0.15);
+      --med: #ffa94d;
+      --med-bg: rgba(255, 169, 77, 0.15);
+      --low: #4dabf7;
+      --low-bg: rgba(77, 171, 247, 0.15);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      padding: 16px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-container {
+      max-width: 1050px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Card Containers */
+    .card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Header & Controls */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .month-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    /* Checkered Calendar Grid */
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid var(--border-color);
+      border-left: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .day-cell {
+      aspect-ratio: 1 / 0.95;
+      min-height: 62px;
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.15s ease, transform 0.1s ease;
+      position: relative;
+    }
+
+    /* Checkered Pattern */
+    .day-cell.checker {
+      background-color: var(--bg-checker);
+    }
+
+    .day-cell:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .day-cell.selected {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      z-index: 2;
+    }
+
+    .day-cell.empty {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    .day-num {
+      font-size: 0.82rem;
+      font-weight: 500;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .day-cell.today .day-num {
+      background-color: var(--accent);
+      color: var(--bg-primary);
+      font-weight: 700;
+    }
+
+    .dots-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .dot.done {
+      opacity: 0.3;
+    }
+
+    .dot.high { background: var(--high); }
+    .dot.medium { background: var(--med); }
+    .dot.low { background: var(--low); }
+
+    /* Right Panel: Stats Ring + Task Manager */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Progress Ring Card */
+    .stats-card {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .ring-wrapper {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      flex-shrink: 0;
+    }
+
+    .ring-svg {
+      transform: rotate(-90deg);
+      width: 84px;
+      height: 84px;
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: var(--ring-track);
+      stroke-width: 7;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-dasharray: 226.2;
+      stroke-dashoffset: 226.2;
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ring-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .stats-info h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .stats-info p {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Task Manager Card */
+    .selected-date-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .selected-date-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .task-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .priority-selector {
+      display: flex;
+      gap: 6px;
+    }
+
+    .prio-btn {
+      flex: 1;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .prio-btn.active[data-prio="high"] {
+      background: var(--high-bg);
+      color: var(--high);
+      border-color: var(--high);
+    }
+
+    .prio-btn.active[data-prio="medium"] {
+      background: var(--med-bg);
+      color: var(--med);
+      border-color: var(--med);
+    }
+
+    .prio-btn.active[data-prio="low"] {
+      background: var(--low-bg);
+      color: var(--low);
+      border-color: var(--low);
+    }
+
+    .add-btn {
+      background: var(--accent);
+      color: var(--bg-primary);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .add-btn:hover {
+      opacity: 0.9;
+    }
+
+    /* Task List */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      transition: opacity 0.2s ease;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .checkbox {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1.5px solid var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .task-item.completed .checkbox {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task-item.completed .checkbox::after {
+      content: "✓";
+      color: var(--bg-primary);
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .task-text {
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .badge.high { background: var(--high-bg); color: var(--high); }
+    .badge.medium { background: var(--med-bg); color: var(--med); }
+    .badge.low { background: var(--low-bg); color: var(--low); }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .delete-btn:hover {
+      color: var(--high);
+      background: var(--high-bg);
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Calendar Card -->
+  <div class="card">
+    <div class="cal-header">
+      <div class="month-title" id="monthTitle">Month Year</div>
+      <div class="nav-group">
+        <button class="icon-btn" id="themeToggle" title="Toggle Dark/Light">◐</button>
+        <button class="icon-btn" id="todayBtn">Today</button>
+        <button class="icon-btn" id="prevMonth">‹</button>
+        <button class="icon-btn" id="nextMonth">›</button>
+      </div>
+    </div>
+
+    <div class="weekdays">
+      <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+    </div>
+    <div class="days-grid" id="daysGrid"></div>
+  </div>
+
+  <!-- Right Side Panel -->
+  <div class="side-panel">
+    <!-- Monthly Progress Ring -->
+    <div class="card stats-card">
+      <div class="ring-wrapper">
+        <svg class="ring-svg" viewBox="0 0 84 84">
+          <circle class="ring-bg" cx="42" cy="42" r="36"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="42" cy="42" r="36"></circle>
+        </svg>
+        <div class="ring-text" id="ringPercent">0%</div>
+      </div>
+      <div class="stats-info">
+        <h3 id="statsHeading">Monthly Progress</h3>
+        <p id="statsSubtext">0 of 0 tasks completed this month.</p>
+      </div>
+    </div>
+
+    <!-- Daily Routine & Task Manager -->
+    <div class="card">
+      <div class="selected-date-header">
+        <div class="selected-date-title" id="selectedDateLabel">Selected Date</div>
+      </div>
+
+      <form class="task-form" id="taskForm">
+        <div class="input-row">
+          <input type="text" id="taskInput" placeholder="Add routine or task..." required />
+          <button type="submit" class="add-btn">Add</button>
+        </div>
+        <div class="priority-selector">
+          <button type="button" class="prio-btn active" data-prio="high">High</button>
+          <button type="button" class="prio-btn" data-prio="medium">Medium</button>
+          <button type="button" class="prio-btn" data-prio="low">Low</button>
+        </div>
+      </form>
+
+      <ul class="task-list" id="taskList"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "notion_minimal_cal_tasks_v1";
+  let tasksData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+
+  let currentDate = new Date();
+  let selectedDateStr = formatDateKey(new Date());
+  let selectedPriority = "high";
+
+  const monthTitle = document.getElementById("monthTitle");
+  const daysGrid = document.getElementById("daysGrid");
+  const selectedDateLabel = document.getElementById("selectedDateLabel");
+  const taskList = document.getElementById("taskList");
+  const taskForm = document.getElementById("taskForm");
+  const taskInput = document.getElementById("taskInput");
+  const ringProgress = document.getElementById("ringProgress");
+  const ringPercent = document.getElementById("ringPercent");
+  const statsHeading = document.getElementById("statsHeading");
+  const statsSubtext = document.getElementById("statsSubtext");
+
+  function formatDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasksData));
+  }
+
+  // Priority Selector
+  document.querySelectorAll(".prio-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".prio-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedPriority = btn.dataset.prio;
+    });
+  });
+
+  // Theme Toggle
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    const root = document.documentElement;
+    const current = root.getAttribute("data-theme");
+    root.setAttribute("data-theme", current === "dark" ? "light" : "dark");
+  });
+
+  // Navigation
+  document.getElementById("prevMonth").addEventListener("click", () => {
+    currentDate.setMonth(currentDate.getMonth() - 1);
+    render();
+  });
+
+  document.getElementById("nextMonth").addEventListener("click", () => {
+    currentDate.setMonth(currentDate.getMonth() + 1);
+    render();
+  });
+
+  document.getElementById("todayBtn").addEventListener("click", () => {
+    currentDate = new Date();
+    selectedDateStr = formatDateKey(currentDate);
+    render();
+  });
+
+  // Add Task
+  taskForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = taskInput.value.trim();
+    if (!text) return;
+
+    if (!tasksData[selectedDateStr]) tasksData[selectedDateStr] = [];
+    tasksData[selectedDateStr].push({
+      id: Date.now(),
+      text,
+      priority: selectedPriority,
+      completed: false
+    });
+
+    taskInput.value = "";
+    saveData();
+    render();
+  });
+
+  function toggleTask(id) {
+    const list = tasksData[selectedDateStr] || [];
+    const task = list.find(t => t.id === id);
+    if (task) task.completed = !task.completed;
+    saveData();
+    render();
+  }
+
+  function deleteTask(id) {
+    tasksData[selectedDateStr] = (tasksData[selectedDateStr] || []).filter(t => t.id !== id);
+    if (tasksData[selectedDateStr].length === 0) delete tasksData[selectedDateStr];
+    saveData();
+    render();
+  }
+
+  function updateMonthlyRing(year, month) {
+    const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+    let total = 0;
+    let completed = 0;
+
+    Object.keys(tasksData).forEach(dateKey => {
+      if (dateKey.startsWith(monthPrefix)) {
+        tasksData[dateKey].forEach(t => {
+          total++;
+          if (t.completed) completed++;
+        });
+      }
+    });
+
+    const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+    const circumference = 226.2; // 2 * PI * 36
+    const offset = circumference - (pct / 100) * circumference;
+
+    ringProgress.style.strokeDashoffset = offset;
+    ringPercent.textContent = `${pct}%`;
+
+    const monthName = new Date(year, month).toLocaleString("default", { month: "long" });
+    statsHeading.textContent = `${monthName} Completion`;
+    statsSubtext.textContent = `${completed} of ${total} tasks completed this month.`;
+  }
+
+  function renderCalendar() {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    const todayStr = formatDateKey(new Date());
+
+    monthTitle.textContent = new Date(year, month).toLocaleString("default", {
+      month: "long",
+      year: "numeric"
+    });
+
+    const firstDayIndex = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const totalCells = Math.ceil((firstDayIndex + daysInMonth) / 7) * 7;
+
+    daysGrid.innerHTML = "";
+
+    for (let i = 0; i < totalCells; i++) {
+      const cell = document.createElement("div");
+      cell.classList.add("day-cell");
+
+      // Checkered alternating box logic
+      const row = Math.floor(i / 7);
+      const col = i % 7;
+      if ((row + col) % 2 === 1) cell.classList.add("checker");
+
+      const dayNumber = i - firstDayIndex + 1;
+      if (dayNumber < 1 || dayNumber > daysInMonth) {
+        cell.classList.add("empty");
+      } else {
+        const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
+        if (dateKey === todayStr) cell.classList.add("today");
+        if (dateKey === selectedDateStr) cell.classList.add("selected");
+
+        const numEl = document.createElement("div");
+        numEl.className = "day-num";
+        numEl.textContent = dayNumber;
+        cell.appendChild(numEl);
+
+        // Priority dots
+        const dayTasks = tasksData[dateKey] || [];
+        if (dayTasks.length > 0) {
+          const dotsRow = document.createElement("div");
+          dotsRow.className = "dots-row";
+          const prioOrder = { high: 1, medium: 2, low: 3 };
+          [...dayTasks]
+            .sort((a, b) => prioOrder[a.priority] - prioOrder[b.priority])
+            .slice(0, 8)
+            .forEach(t => {
+              const dot = document.createElement("span");
+              dot.className = `dot ${t.priority} ${t.completed ? "done" : ""}`;
+              dotsRow.appendChild(dot);
+            });
+          cell.appendChild(dotsRow);
+        }
+
+        cell.addEventListener("click", () => {
+          selectedDateStr = dateKey;
+          render();
+        });
+      }
+      daysGrid.appendChild(cell);
+    }
+
+    updateMonthlyRing(year, month);
+  }
+
+  function renderTasks() {
+    const [y, m, d] = selectedDateStr.split("-").map(Number);
+    const displayDate = new Date(y, m - 1, d);
+    selectedDateLabel.textContent = displayDate.toLocaleDateString("default", {
+      weekday: "short",
+      month: "short",
+      day: "numeric"
+    });
+
+    const list = tasksData[selectedDateStr] || [];
+    const prioOrder = { high: 1, medium: 2, low: 3 };
+    const sorted = [...list].sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      return prioOrder[a.priority] - prioOrder[b.priority];
+    });
+
+    taskList.innerHTML = "";
+    if (sorted.length === 0) {
+      taskList.innerHTML = `<div class="empty-msg">No tasks scheduled for this day.</div>`;
+      return;
+    }
+
+    sorted.forEach(task => {
+      const li = document.createElement("li");
+      li.className = `task-item ${task.completed ? "completed" : ""}`;
+
+      li.innerHTML = `
+        <div class="task-left">
+          <div class="checkbox"></div>
+          <span class="task-text"></span>
+        </div>
+        <span class="badge ${task.priority}">${task.priority}</span>
+        <button class="delete-btn" title="Remove">×</button>
+      `;
+
+      li.querySelector(".task-text").textContent = task.text;
+      li.querySelector(".checkbox").addEventListener("click", () => toggleTask(task.id));
+      li.querySelector(".delete-btn").addEventListener("click", () => deleteTask(task.id));
+      taskList.appendChild(li);
+    });
+  }
+
+  function render() {
+    renderCalendar();
+    renderTasks();
+  }
+
+  render();
+</script>
+</body>
+</html>
